@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
   }
   try {
     const r = await fetch(SUPABASE_URL + '/rest/v1/items?select=id&limit=1', {
-      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+      headers: { apikey: SUPABASE_KEY },
     });
     if (!r.ok) { res.status(502).json({ ok: false, status: r.status }); return; }
     res.status(200).json({ ok: true, status: r.status, at: new Date().toISOString() });
