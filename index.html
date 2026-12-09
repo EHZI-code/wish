@@ -7,7 +7,12 @@
 <link rel="apple-touch-icon" href="/api/icon">
 <link rel="icon" type="image/png" href="/api/icon">
 <meta name="apple-mobile-web-app-title" content="위시템">
-<meta name="build" content="b4-login-gap">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<meta name="build" content="e1-status-20261209">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Libre+Baskerville:wght@400&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -20,11 +25,21 @@
   button, input, select { font-family: inherit; }
   #root { min-height:100%; padding:16px; position:relative; }
   .hidden { display:none !important; }
+  /* 홈 화면에서 앱처럼 열렸을 때만: 기기가 알려주는 위/아래 안전 영역(시계줄, 홈 바)만큼 여백을 더한다. 브라우저에서는 적용되지 않는다. */
+  @media (display-mode: standalone) {
+    #root { padding-top:calc(16px + env(safe-area-inset-top, 0px)); padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .fab { bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+  }
 
   #login-view { max-width:340px; margin:18vh auto 0; text-align:left; }
   #login-view h1 { font-size:12px; font-weight:700; margin:0 0 4px; }
   #login-view .logo { display:inline-block; line-height:1; height:auto; margin:0; }
   #login-view p.sub { color:var(--muted); font-size:12px; margin:0 0 20px; }
+  #error-view { max-width:340px; margin:18vh auto 0; text-align:left; }
+  #error-view h1 { font-size:12px; font-weight:700; margin:0 0 4px; }
+  #error-view .logo { display:inline-block; line-height:1; height:auto; margin:0; }
+  #error-view p { margin:0; }
+  #error-view p.sub { color:var(--muted); margin:4px 0 20px; }
   .field { margin-bottom:12px; }
   .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
   .field input, .field select { width:100%; padding:10px; border-radius:6px; border:1px solid var(--border); font-size:12px; background:#fff; color:var(--fg); }
@@ -44,16 +59,30 @@
   #login-toggle { text-align:center; margin-top:14px; font-size:12px; color:var(--muted); line-height:1.8; }
   #login-toggle button { background:none; border:none; color:var(--fg); text-decoration:underline; cursor:pointer; font-size:12px; padding:0; }
 
-  .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:12px; }
+  .header { position:relative; display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:12px; }
   .title { font-size:12px; font-weight:700; margin:0; line-height:1; height:12px; display:flex; align-items:center; }
   .logo { font-family:"Libre Baskerville", Georgia, serif; font-size:34px; font-weight:400; line-height:34px; height:34px; margin:-11px 0; flex:none; display:block; color:var(--fg); transform:translate(var(--lx, 0px), var(--ly, 0px)); }
   .title .logo { transform:translate(var(--hlx, var(--lx, 0px)), var(--hly, var(--ly, 0px))); }
   .sub { display:flex; align-items:center; gap:8px; }
   .count { font-size:12px; color:var(--muted); }
   .menu-btn { background:none; border:none; width:auto; padding:0 0 0 12px; text-align:right; height:24px; cursor:pointer; font-size:12px; color:var(--fg); }
-  .menu-panel { position:absolute; top:52px; right:16px; background:#fff; border:1px solid var(--border); border-radius:6px; z-index:40; min-width:180px; overflow:hidden; }
+  .menu-panel { position:absolute; top:36px; right:0; background:#fff; border:1px solid var(--border); border-radius:6px; z-index:40; min-width:180px; overflow:hidden; }
   .menu-item { display:block; width:100%; text-align:left; padding:9px 12px; background:none; border:none; border-bottom:1px solid var(--border-light); font-size:12px; cursor:pointer; color:var(--fg); }
   .menu-item:last-child { border-bottom:none; }
+  .menu-item.problem { color:var(--danger); }
+  .menu-note { display:block; font-size:10px; color:var(--danger); margin-top:2px; }
+  .menu-note:empty { display:none; }
+  .status-banner { font-size:11px; line-height:1.4; color:var(--danger); margin:-4px 0 12px; }
+  .st-row { display:flex; justify-content:space-between; margin-bottom:2px; }
+  .st-notes { margin-top:8px; }
+  .st-notes .field-note { margin:0 0 2px; }
+  .status-sheet { display:flex; flex-direction:column; max-height:88vh; max-height:88dvh; overflow:hidden; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .status-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .st-bad { color:var(--danger); font-weight:700; }
+  .help h3 { font-size:12px; font-weight:700; margin:18px 0 4px; }
+  .help p { margin:0 0 6px; color:var(--muted); line-height:1.5; }
+  .help ol { margin:0; padding-left:28px; line-height:1.6; }
+  .help li { margin-bottom:2px; }
   .menu-email { padding:9px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--border-light); word-break:break-all; }
 
   .tab-row { display:flex; align-items:center; overflow-x:auto; margin-bottom:12px; white-space:nowrap; }
@@ -90,13 +119,21 @@
 
   .confirm-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:60; display:flex; align-items:center; justify-content:center; padding:24px; }
   .confirm-box { background:#fff; border-radius:8px; padding:18px; max-width:320px; width:100%; text-align:center; }
-  .confirm-box p { font-size:12px; margin:0 0 14px; white-space:pre-line; }
+  .confirm-box p { font-size:12px; margin:0 0 14px; }
+  .confirm-box p span { display:block; }
+  .confirm-box p span + span { margin-top:4px; }
   .banner { padding:9px 12px; border-radius:6px; font-size:12px; margin-bottom:12px; border:1px solid var(--border-light); background:var(--chip-bg); }
 </style>
 </head>
 <body>
 <div id="root">
 
+  <div id="error-view" class="hidden">
+    <h1><span class="logo">*</span></h1>
+    <p>연결하지 못했습니다.</p>
+    <p class="sub">저장한 아이템은 안전합니다.</p>
+    <button class="btn primary" id="error-retry" style="width:100%; height:37px;">다시 시도</button>
+  </div>
   <div id="login-view">
     <h1><span class="logo">*</span></h1>
     <p class="sub">로그인하면 저장한 아이템들을 볼 수 있습니다.</p>
@@ -114,13 +151,15 @@
         <span class="count" id="item-count">0 items</span>
         <button class="menu-btn" id="menu-btn">⋯</button>
       </div>
+      <div id="menu-panel" class="menu-panel hidden">
+        <div class="menu-email" id="menu-email"></div>
+        <button class="menu-item" id="menu-backup">back-up<span class="menu-note" id="backup-note"></span></button>
+        <button class="menu-item" id="menu-status">status<span id="status-mark"></span></button>
+        <button class="menu-item" id="menu-clear">delete all</button>
+        <button class="menu-item" id="menu-logout">log-out</button>
+      </div>
     </div>
-    <div id="menu-panel" class="menu-panel hidden">
-      <div class="menu-email" id="menu-email"></div>
-      <button class="menu-item" id="menu-backup">back-up</button>
-      <button class="menu-item" id="menu-clear">delete all</button>
-      <button class="menu-item" id="menu-logout">log-out</button>
-    </div>
+    <div id="status-banner" class="status-banner hidden">문제가 있습니다. 더보기(⋯) 메뉴의 status를 확인하세요.</div>
     <div id="tab-row" class="tab-row"></div>
     <div id="storage-banner" class="banner hidden"></div>
     <div id="empty-view" class="empty hidden"></div>
@@ -172,6 +211,42 @@
     </div>
   </div>
 
+  <div id="status-overlay" class="overlay hidden">
+    <div class="sheet status-sheet">
+      <h2>status</h2>
+      <div class="status-scroll">
+        <div class="st-row"><span>database</span><span id="st-db"></span></div>
+        <div class="st-row"><span>mail</span><span id="st-mail"></span></div>
+        <div class="st-notes">
+          <div class="field-note" id="st-db-note"></div>
+          <div class="field-note" id="st-mail-note"></div>
+        </div>
+        <div class="hint" id="st-time" style="margin:10px 0 12px;"></div>
+        <button class="btn ghost" id="st-recheck" style="width:100%;">check again</button>
+        <div class="help">
+          <h3>데이터베이스에 연결되지 않을 때</h3>
+          <p>저장한 아이템은 안전합니다. 무료 프로젝트가 오래 쓰이지 않아 멈췄을 수 있습니다.</p>
+          <ol>
+            <li>supabase.com 에 로그인해 위시템 프로젝트가 정지(Paused) 상태인지 봅니다.</li>
+            <li>정지 상태이면 Resume project를 누릅니다. 몇 분 뒤 check again을 누릅니다.</li>
+            <li>정지 상태가 아닌데도 연결되지 않는다면 잠시 뒤 다시 확인합니다. Supabase 쪽 문제일 수 있습니다.</li>
+          </ol>
+          <h3>메일 백업이 안 될 때</h3>
+          <p>Google 비밀번호를 바꾸거나 2단계 인증을 끄면 앱 비밀번호가 작동하지 않아, 백업 메일을 보낼 수 없습니다.</p>
+          <ol>
+            <li>myaccount.google.com/apppasswords 에서 앱 비밀번호를 새로 만듭니다.</li>
+            <li>Vercel → wish → Settings → Environment Variables에서 GMAIL_APP_PASSWORD 값을 새 비밀번호로 바꿉니다.</li>
+            <li>Deployments → 맨 위 배포의 ⋯ → Redeploy를 누릅니다.</li>
+            <li>배포가 끝나면 check again을 누릅니다.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn primary" id="st-close">close</button>
+      </div>
+    </div>
+  </div>
+
   <div id="confirm-backup" class="confirm-overlay hidden">
     <div class="confirm-box">
       <p id="backup-msg"></p>
@@ -197,7 +272,19 @@
     <div class="sheet">
       <h2>edit item</h2>
       <div class="hint">press and hold a card to edit. tap to open the page.</div>
-      <div class="field"><label>name</label><input type="text" id="edit-title" /></div>
+      <div class="field">
+        <label>image link</label>
+        <input type="text" id="edit-image" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://..." />
+        <div class="field-note" id="edit-image-note"></div>
+      </div>
+      <div class="field"><label>name*</label><input type="text" id="edit-title" /></div>
+      <div class="field"><label>price</label><input type="text" id="edit-price" inputmode="numeric" /></div>
+      <div class="field"><label>site*</label><input type="text" id="edit-site" /></div>
+      <div class="field">
+        <label>link</label>
+        <input type="text" id="edit-url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://..." />
+        <div class="field-note" id="edit-url-note"></div>
+      </div>
       <div class="field">
         <label>category</label>
         <select id="edit-category"></select>
@@ -208,6 +295,11 @@
         <input type="checkbox" id="edit-purchased-input" style="width:auto;" />
         <label style="margin:0;" for="edit-purchased-input">add to my items</label>
       </div>
+      <div class="field" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="edit-movetop-input" style="width:auto;" />
+        <label style="margin:0;" for="edit-movetop-input">move to top</label>
+      </div>
+      <div class="hint" style="margin:0 0 12px;">*는 필수 입력입니다.</div>
       <div class="row">
         <button class="btn danger" id="edit-delete">delete</button>
         <button class="btn ghost" id="edit-cat-cancel">cancel</button>
@@ -237,6 +329,13 @@
 <script>
 (function () {
   "use strict";
+
+  if (!window.supabase) { // 로그인/데이터 도구를 불러오지 못한 경우
+    document.getElementById("login-view").classList.add("hidden");
+    document.getElementById("error-view").classList.remove("hidden");
+    document.getElementById("error-retry").addEventListener("click", function () { location.reload(); });
+    return;
+  }
 
   var SUPABASE_URL = "https://ukjbqpezqzgfbmgtyltp.supabase.co";
   var SUPABASE_ANON_KEY = "sb_publishable_vziMDIRtG4w-jz9Uc3h0yA_clIQqKYD";
@@ -407,8 +506,21 @@
   } else { alignLogo(); alignHeaderLogo(); }
 
   // ---------- 인증 ----------
-  function showLogin() { $("login-view").classList.remove("hidden"); $("app-view").classList.add("hidden"); }
-  function showApp() { $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden"); alignHeaderLogo(); }
+  // ---------- 연결 오류 화면 (12초 안에 로그인 확인/데이터 불러오기가 끝나지 않을 때) ----------
+  var CONN_TIMEOUT = window.__connTimeout || 12000;
+  var connTimer = null;
+  function startConnTimer() { clearTimeout(connTimer); connTimer = setTimeout(showConnError, CONN_TIMEOUT); }
+  function stopConnTimer() { clearTimeout(connTimer); connTimer = null; }
+  function showConnError() {
+    stopConnTimer();
+    $("login-view").classList.add("hidden"); $("app-view").classList.add("hidden");
+    $("error-view").classList.remove("hidden");
+  }
+  $("error-retry").addEventListener("click", function () { location.reload(); });
+  startConnTimer(); // 앱을 열 때: 로그인 확인이 끝나면 멈춘다
+
+  function showLogin() { $("error-view").classList.add("hidden"); $("login-view").classList.remove("hidden"); $("app-view").classList.add("hidden"); }
+  function showApp() { $("error-view").classList.add("hidden"); $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden"); alignHeaderLogo(); }
   function setLoginMsg(msg, isErr) { var el = $("login-msg"); el.textContent = msg || ""; el.className = isErr ? "err" : ""; }
 
   $("to-signup").addEventListener("click", function () {
@@ -438,11 +550,16 @@
   });
 
   sb.auth.onAuthStateChange(function (event, session) {
+    stopConnTimer();
+    if (event === "USER_UPDATED" && session) { lastBackupAt = (session.user.user_metadata || {}).last_backup_at || null; renderBackupNote(); return; }
     if (session) {
       showApp();
       userEmail = session.user.email || "";
       $("menu-email").textContent = userEmail;
+      lastBackupAt = (session.user.user_metadata || {}).last_backup_at || null;
+      renderBackupNote();
       loadItems();
+      runStatusCheck(false);
     } else {
       showLogin();
     }
@@ -453,14 +570,16 @@
   // ---------- 데이터 ----------
   function loadItems() {
     var all = [];
+    startConnTimer();
     function page(from) {
       return sb.from("items").select("*").order("created_at", { ascending: false }).order("id").range(from, from + 999).then(function (res) {
-        if (res.error) { console.error(res.error); return; }
+        if (res.error) { console.error(res.error); showConnError(); return; }
         all = all.concat(res.data || []);
         if ((res.data || []).length === 1000) return page(from + 1000);
+        stopConnTimer();
         items = all;
         render();
-      });
+      }, function (e) { console.error(e); showConnError(); });
     }
     page(0);
   }
@@ -625,12 +744,32 @@
     }
     return { ok: true, value: cat || null };
   }
+  // 수정할 때 "move to top" 체크박스의 처음 상태 (true: 체크된 채로 열림 / false: 체크 해제된 채로 열림)
+  var EDIT_MOVE_TO_TOP_DEFAULT = false;
+
+  // 이미지 주소 칸: 비우면 이미지 없음, 주소(https://...)면 그대로, 앞부분이 빠졌으면 https://를 붙인다.
+  function readImageUrl(raw) {
+    var v = String(raw || "").trim();
+    if (!v) return { ok: true, value: null };
+    if (/^data:image\//i.test(v)) return { ok: true, value: v };
+    if (/^\/\//.test(v)) v = "https:" + v;
+    else if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try { var u = new URL(v); if (!/^https?:$/.test(u.protocol) || u.hostname.indexOf(".") < 0) throw 0; } catch (e) { return { ok: false }; }
+    return { ok: true, value: v };
+  }
   function closeEdit() { $("edit-cat-overlay").classList.add("hidden"); editingItemId = null; }
   function openItemEdit(id) {
     var item = items.find(function (it) { return it.id === id; });
     if (!item) return;
     editingItemId = id;
     $("edit-title").value = item.title || "";
+    $("edit-image").value = item.image || "";
+    setNote("edit-image-note", "");
+    $("edit-price").value = item.price || "";
+    $("edit-site").value = item.site || "";
+    $("edit-url").value = item.url || "";
+    setNote("edit-url-note", "");
+    $("edit-movetop-input").checked = EDIT_MOVE_TO_TOP_DEFAULT;
     fillCategorySelect("edit-category", item.category);
     $("edit-category-new").classList.add("hidden");
     $("edit-category-new").value = "";
@@ -647,12 +786,22 @@
     if (!item) { closeEdit(); return; }
     var rc = readCategory("edit-category", "edit-category-new", "edit-category-note");
     if (!rc.ok) return;
-    persistUpdateItem(editingItemId, {
-      title: $("edit-title").value.trim() || item.title,
+    var ri = readImageUrl($("edit-image").value);
+    if (!ri.ok) { setNote("edit-image-note", "enter a valid image address.", true); return; }
+    var ru = readImageUrl($("edit-url").value);
+    if (!ru.ok || !ru.value || /^data:/i.test(ru.value)) { setNote("edit-url-note", "enter a valid link.", true); return; }
+    var site = $("edit-site").value.trim() || hostnameOf(ru.value);
+    var patch = {
+      title: $("edit-title").value.trim() || site || item.title,
+      image: ri.value,
+      price: $("edit-price").value.trim() || null,
+      site: site,
+      url: ru.value,
       category: rc.value,
-      purchased: $("edit-purchased-input").checked,
-      created_at: new Date().toISOString() // 수정(저장)하면 맨 위로
-    });
+      purchased: $("edit-purchased-input").checked
+    };
+    if ($("edit-movetop-input").checked) patch.created_at = new Date().toISOString(); // 체크했을 때만 맨 위로
+    persistUpdateItem(editingItemId, patch);
     closeEdit();
   });
   $("edit-delete").addEventListener("click", function () {
@@ -713,7 +862,7 @@
   });
   $("menu-clear").addEventListener("click", function () {
     $("menu-panel").classList.add("hidden");
-    $("clear-msg").textContent = items.length + "개의 아이템을 전부 삭제할까요?\n되돌릴 수 없습니다.";
+    setMsg("clear-msg", items.length + "개의 아이템을 전부 삭제할까요?\n되돌릴 수 없습니다.");
     $("clear-input").value = "";
     $("do-clear").disabled = true;
     $("confirm-clear").classList.remove("hidden");
@@ -723,10 +872,95 @@
   });
   // ---------- back-up (이메일로 보내기) ----------
   var userEmail = "";
+  // ---------- 백업 안내: 한 달(30일) 이상 백업하지 않았으면 메뉴의 back-up 아래에 표시 ----------
+  var BACKUP_WARN_DAYS = 30;
+  var lastBackupAt = null;
+  function renderBackupNote() {
+    var el = $("backup-note"), text = "";
+    if (!lastBackupAt) text = "백업 기록이 없습니다";
+    else {
+      var days = Math.floor((Date.now() - new Date(lastBackupAt).getTime()) / 86400000);
+      if (days >= BACKUP_WARN_DAYS) text = "마지막 백업 " + days + "일 전";
+    }
+    el.textContent = text;
+  }
+
+  // ---------- 점검: 데이터베이스, 메일 (앱을 열 때 하루 한 번 자동 / 문제가 있으면 열 때마다) ----------
+  var STATUS_KEY = "wishStatus", STATUS_EVERY_MS = 24 * 3600 * 1000;
+  var statusState = null, lastStatusTry = 0;
+  function loadStatusState() { try { return JSON.parse(localStorage.getItem(STATUS_KEY) || "null"); } catch (e) { return null; } }
+  function saveStatusState(v) { try { localStorage.setItem(STATUS_KEY, JSON.stringify(v)); } catch (e) {} }
+  function statusHasProblem(v) { return !!(v && !v.hidden && ((v.db && !v.db.ok) || (v.mail && !v.mail.ok))); }
+  function applyStatus() {
+    var bad = statusHasProblem(statusState);
+    $("menu-status").classList.toggle("hidden", !!(statusState && statusState.hidden));
+    $("menu-status").classList.toggle("problem", bad);
+    $("status-mark").textContent = bad ? " !" : "";
+    $("status-banner").classList.toggle("hidden", !bad);
+    alignHeaderLogo(); // 한 줄이 생기거나 사라지면 로고 위치를 다시 맞춘다
+  }
+  function runStatusCheck(force) {
+    var saved = loadStatusState();
+    if (saved && saved.email !== userEmail) saved = null;
+    statusState = saved; applyStatus();
+    var due = force || !saved || statusHasProblem(saved) || (Date.now() - saved.t > STATUS_EVERY_MS);
+    if (!due) return Promise.resolve("skip");
+    if (!force && Date.now() - lastStatusTry < 120000) return Promise.resolve("skip");
+    lastStatusTry = Date.now();
+    return sb.auth.getSession().then(function (r) {
+      var token = r && r.data && r.data.session && r.data.session.access_token;
+      if (!token) return null;
+      var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 15000);
+      return fetch("/api/status", { headers: { Authorization: "Bearer " + token }, signal: ctrl.signal })
+        .then(function (res) { clearTimeout(tm); return res.ok ? res.json() : null; });
+    }).then(function (j) {
+      if (!j) return "failed"; // 점검 자체를 못 했을 때는 경고를 띄우지 않는다
+      var v = j.hidden ? { hidden: true } : { db: j.db, mail: j.mail };
+      v.t = Date.now(); v.email = userEmail;
+      statusState = v; saveStatusState(v); applyStatus();
+      return "ok";
+    }).catch(function () { return "failed"; });
+  }
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  var DB_WHY = { down: "데이터베이스에 연결하지 못했습니다. 저장한 아이템은 안전합니다." };
+  var MAIL_WHY = { auth: "Gmail 앱 비밀번호가 맞지 않습니다.", no_key: "메일 보내기 설정이 없습니다.", network: "Gmail에 연결하지 못했습니다. 잠시 뒤 다시 확인해 보세요." };
+  function renderStatusSheet(msg) {
+    function row(valId, noteId, part, whys) {
+      var val = $(valId), note = $(noteId);
+      if (!part) { val.textContent = "확인 전"; val.className = ""; setNote(noteId, ""); return; }
+      val.textContent = part.ok ? "정상" : "문제 있음";
+      val.className = part.ok ? "" : "st-bad";
+      setNote(noteId, part.ok ? "" : (whys[part.reason] || "확인하지 못했습니다."), !part.ok);
+    }
+    row("st-db", "st-db-note", statusState && statusState.db, DB_WHY);
+    row("st-mail", "st-mail-note", statusState && statusState.mail, MAIL_WHY);
+    var d = statusState && statusState.t ? new Date(statusState.t) : null;
+    $("st-time").textContent = msg || (d ? "마지막 점검 " + d.getFullYear() + "/" + two(d.getMonth() + 1) + "/" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes()) : "아직 점검하지 않았습니다.");
+  }
+  $("menu-status").addEventListener("click", function () {
+    $("menu-panel").classList.add("hidden");
+    renderStatusSheet();
+    $("status-overlay").classList.remove("hidden");
+  });
+  $("st-close").addEventListener("click", function () { $("status-overlay").classList.add("hidden"); });
+  $("status-overlay").addEventListener("click", function (e) { if (e.target === $("status-overlay")) $("status-overlay").classList.add("hidden"); });
+  $("st-recheck").addEventListener("click", function () {
+    var b = $("st-recheck"); b.disabled = true; b.textContent = "checking···";
+    runStatusCheck(true).then(function (r) {
+      b.disabled = false; b.textContent = "check again";
+      renderStatusSheet(r === "failed" ? "점검하지 못했습니다. 잠시 뒤 다시 눌러 주세요." : null);
+    });
+  });
+
+  // 확인창 문구: "\n" 으로 나눈 줄마다 한 칸씩, 줄 사이에 같은 간격을 준다
+  function setMsg(id, text) {
+    var el = $(id); el.textContent = "";
+    String(text).split("\n").forEach(function (line) { var sp = document.createElement("span"); sp.textContent = line; el.appendChild(sp); });
+  }
   function setBackupBusy(busy) { $("do-backup").disabled = busy; $("cancel-backup").disabled = busy; }
   $("menu-backup").addEventListener("click", function () {
     $("menu-panel").classList.add("hidden");
-    $("backup-msg").textContent = items.length + "개의 아이템을 이메일로 보낼까요?\n" + userEmail;
+    setMsg("backup-msg", items.length + "개의 아이템을 이메일로 보낼까요?\n" + userEmail);
     $("do-backup").classList.remove("hidden");
     $("do-backup").textContent = "send";
     $("cancel-backup").textContent = "cancel";
@@ -736,7 +970,7 @@
   $("cancel-backup").addEventListener("click", function () { $("confirm-backup").classList.add("hidden"); });
   $("do-backup").addEventListener("click", function () {
     setBackupBusy(true);
-    $("backup-msg").textContent = "sending···";
+    setMsg("backup-msg", "sending···");
     sb.auth.getSession().then(function (res) {
       var token = res.data && res.data.session && res.data.session.access_token;
       if (!token) throw new Error("로그인이 필요합니다.");
@@ -746,17 +980,20 @@
     }).then(function (r) {
       setBackupBusy(false);
       if (r.ok) {
-        $("backup-msg").textContent = "백업 메일을 보냈습니다.\n메일함을 확인해주세요.";
+        lastBackupAt = new Date().toISOString();
+        renderBackupNote();
+        try { sb.auth.updateUser({ data: { last_backup_at: lastBackupAt } }).catch(function () {}); } catch (e) {}
+        setMsg("backup-msg", "백업 메일을 보냈습니다.\n메일함을 확인해주세요.");
         $("do-backup").classList.add("hidden");
         $("cancel-backup").textContent = "ok";
       } else {
         var why = r.j.error === "no_mail_key" ? "메일 발송 설정이 아직 안 되어 있습니다." : (r.j.detail || r.j.error || "알 수 없는 오류");
-        $("backup-msg").textContent = "백업에 실패했습니다.\n" + why;
+        setMsg("backup-msg", "백업에 실패했습니다.\n" + why);
         $("do-backup").textContent = "retry";
       }
     }).catch(function (e) {
       setBackupBusy(false);
-      $("backup-msg").textContent = "백업에 실패했습니다.\n" + (e.message || "");
+      setMsg("backup-msg", "백업에 실패했습니다.\n" + (e.message || ""));
       $("do-backup").textContent = "retry";
     });
   });
